@@ -1,0 +1,18 @@
+# Godot 4 cache and imported files (regenerated automatically when the project is opened)
+.godot/
+
+# Android export build files
+/android/
+
+# .NET build output
+bin/
+obj/
+
+# IDE and editor settings
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Machine-specific NuGet source (points to the local Godot install folder)
+NuGet.config

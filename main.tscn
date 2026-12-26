@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://k82j3l7jvqht"]
+
+[ext_resource type="Script" uid="uid://c4b70817rmasx" path="res://Main.cs" id="1_main"]
+[ext_resource type="Script" uid="uid://cmkpj0l8mvove" path="res://Car.cs" id="2_car"]
+[ext_resource type="Script" path="res://Road.cs" id="3_road"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Road" type="Node2D" parent="."]
+script = ExtResource("3_road")
+
+[node name="Player" type="Node2D" parent="."]
+script = ExtResource("2_car")
