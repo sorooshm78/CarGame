@@ -4,6 +4,7 @@ using Godot;
 // grass on both sides, asphalt in the middle, white edge lines,
 // a double yellow center line that separates the two directions
 // and dashed white lines between the lanes of the same direction.
+// The dashes and the grass stripes scroll downward, so the car looks like it is driving forward.
 public partial class Road : Node2D
 {
 	// Number of lanes in each direction
@@ -15,17 +16,30 @@ public partial class Road : Node2D
 	// Strip of asphalt between the outer lane and the grass (pixels)
 	[Export] public float ShoulderWidth { get; set; } = 12.0f;
 
+	// How fast the road slides down the screen (pixels per second).
+	// This is the apparent driving speed of the car. 0 stops the road.
+	[Export] public float ScrollSpeed { get; set; } = 300.0f;
+
 	private const float EdgeLineWidth = 4.0f;
 	private const float CenterLineWidth = 4.0f;  // Width of each yellow line
 	private const float CenterLineGap = 4.0f;    // Gap between the two yellow lines
 	private const float LaneLineWidth = 4.0f;
 	private const float DashLength = 26.0f;      // Length of one dash of a lane divider
 	private const float DashGap = 22.0f;         // Empty space between two dashes
+	private const float DashPeriod = DashLength + DashGap;
+	private const float GrassStripeHeight = 60.0f;  // Height of one light or dark band of grass
+	private const float GrassPeriod = GrassStripeHeight * 2.0f;
 
 	private static readonly Color GrassColor = new Color(0.16f, 0.45f, 0.20f);
+	private static readonly Color GrassStripeColor = new Color(0.19f, 0.50f, 0.23f);
 	private static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);
 	private static readonly Color WhiteLineColor = new Color(0.93f, 0.93f, 0.93f);
 	private static readonly Color CenterLineColor = new Color(0.98f, 0.80f, 0.15f);
+
+	// How far the repeating patterns have slid down so far.
+	// Each one wraps around at its own period, so the numbers never grow large.
+	private float _dashOffset;
+	private float _grassOffset;
 
 	// Total number of lanes, both directions together
 	public int LaneCount => LanesPerDirection * 2;
@@ -54,12 +68,32 @@ public partial class Road : Node2D
 		GetViewport().SizeChanged += QueueRedraw;
 	}
 
+	public override void _Process(double delta)
+	{
+		if (ScrollSpeed == 0.0f)
+		{
+			return;
+		}
+
+		// Slide the patterns down and ask Godot to draw the road again
+		float step = ScrollSpeed * (float)delta;
+		_dashOffset = Mathf.PosMod(_dashOffset + step, DashPeriod);
+		_grassOffset = Mathf.PosMod(_grassOffset + step, GrassPeriod);
+		QueueRedraw();
+	}
+
 	public override void _Draw()
 	{
 		Vector2 screen = GetViewportRect().Size;
 
 		// Grass covering the whole screen
 		DrawRect(new Rect2(Vector2.Zero, screen), GrassColor);
+
+		// Lighter bands of grass. They start above the screen so a new band slides in smoothly.
+		for (float y = _grassOffset - GrassPeriod; y < screen.Y; y += GrassPeriod)
+		{
+			DrawRect(new Rect2(0, y, screen.X, GrassStripeHeight), GrassStripeColor);
+		}
 
 		// Asphalt
 		DrawRect(new Rect2(LeftEdge, 0, RoadWidth, screen.Y), AsphaltColor);
@@ -78,7 +112,7 @@ public partial class Road : Node2D
 			}
 
 			float x = LaneLeftX(lane) - LaneLineWidth / 2.0f;
-			for (float y = 0.0f; y < screen.Y; y += DashLength + DashGap)
+			for (float y = _dashOffset - DashPeriod; y < screen.Y; y += DashPeriod)
 			{
 				DrawRect(new Rect2(x, y, LaneLineWidth, DashLength), WhiteLineColor);
 			}
