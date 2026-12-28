@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://prqihxlte4pm"]
+
+[ext_resource type="Script" uid="uid://c5u6mpbefwkgm" path="res://hud/Score.cs" id="1_score"]
+
+[node name="Score" type="Label" unique_id=804332502]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -7.0
+offset_top = 51.0
+offset_right = 143.0
+offset_bottom = 99.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.996875, 0.1556351, 0.08415912, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("1_score")

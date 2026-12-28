@@ -20,6 +20,8 @@ public partial class Road : Node2D
 	// This is the apparent driving speed of the car. 0 stops the road.
 	[Export] public float ScrollSpeed { get; set; } = 300.0f;
 
+	public float DistanceDriven { get; private set; }
+
 	private const float EdgeLineWidth = 4.0f;
 	private const float CenterLineWidth = 4.0f;  // Width of each yellow line
 	private const float CenterLineGap = 4.0f;    // Gap between the two yellow lines
@@ -79,6 +81,7 @@ public partial class Road : Node2D
 		float step = ScrollSpeed * (float)delta;
 		_dashOffset = Mathf.PosMod(_dashOffset + step, DashPeriod);
 		_grassOffset = Mathf.PosMod(_grassOffset + step, GrassPeriod);
+		DistanceDriven += 0.1f;
 		QueueRedraw();
 	}
 
