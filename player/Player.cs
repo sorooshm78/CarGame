@@ -7,8 +7,11 @@ using Godot;
 // The drawing is done by CarPainter.
 public partial class Player : Node2D
 {
-	// Size of the car's bounding box (pixels), including wheels and mirrors
+	// Size of the car's bounding box (pixels), including wheels and mirrors, at normal scale
 	public static readonly Vector2 Size = CarPainter.Size;
+
+	// How small the car gets while the shrink ability is active (fraction of normal size)
+	private const float ShrinkScale = 0.6f;
 
 	private static readonly CarColors Colors = new CarColors(
 		new Color(0.2f, 0.85f, 0.35f), new Color(0.32f, 0.92f, 0.45f), new Color(0.14f, 0.68f, 0.28f), new Color(0.12f, 0.16f, 0.21f));
@@ -26,6 +29,9 @@ public partial class Player : Node2D
 	// How transparent the car is while the ghost ability is active
 	private const float GhostAlpha = 0.4f;
 
+	// Tint of the car while a shield is held: a pale golden sheen
+	private static readonly Color ShieldTint = new Color(1.0f, 0.96f, 0.72f);
+
 	// Current velocity (pixels per second) and the lean angle it produces
 	private Vector2 _velocity;
 	private float _tilt;
@@ -35,10 +41,29 @@ public partial class Player : Node2D
 	// While it has no area, the car can move freely.
 	public Rect2 MovementBounds { get; set; }
 
+	// Current size of the car's bounding box: shrinks while the shrink ability is active.
+	// Collision checks must use this, not the static Size.
+	public Vector2 CurrentSize => Size * Scale;
+
 	// True while the ghost ability is active: the car is drawn semi-transparent
 	// and traffic no longer counts as a crash (see Main.cs).
 	private bool _isGhost;
 	public bool IsGhost => _isGhost;
+
+	// True while the shrink ability is active: the car and its collision box are smaller
+	private bool _isShrunk;
+	public bool IsShrunk => _isShrunk;
+
+	// True while a shield is held: the next crash is absorbed instead of ending the game
+	private bool _isShielded;
+	public bool IsShielded => _isShielded;
+
+	// Ghost and shield both tint the car, so they are combined into one Modulate
+	private void ApplyTint()
+	{
+		Color tint = _isShielded ? ShieldTint : Godot.Colors.White;
+		Modulate = new Color(tint.R, tint.G, tint.B, _isGhost ? GhostAlpha : 1.0f);
+	}
 
 	// Turns the ghost ability on or off. The car fades in and out; Main owns the timer.
 	public void SetGhost(bool active)
@@ -49,7 +74,32 @@ public partial class Player : Node2D
 		}
 
 		_isGhost = active;
-		Modulate = active ? new Color(1.0f, 1.0f, 1.0f, GhostAlpha) : Godot.Colors.White;
+		ApplyTint();
+	}
+
+	// Turns the shrink ability on or off: the car and its collision box scale together
+	public void SetShrunk(bool active)
+	{
+		if (active == _isShrunk)
+		{
+			return;
+		}
+
+		_isShrunk = active;
+		Scale = active ? Vector2.One * ShrinkScale : Vector2.One;
+	}
+
+	// Arms or disarms the shield. Main calls this when a shield is picked up and
+	// again when the shield has absorbed a crash.
+	public void SetShield(bool active)
+	{
+		if (active == _isShielded)
+		{
+			return;
+		}
+
+		_isShielded = active;
+		ApplyTint();
 	}
 
 	public override void _Process(double delta)
@@ -93,7 +143,7 @@ public partial class Player : Node2D
 			return position;
 		}
 
-		Vector2 halfSize = Size / 2.0f;
+		Vector2 halfSize = CurrentSize / 2.0f;
 		Vector2 min = MovementBounds.Position + halfSize;
 		Vector2 max = MovementBounds.End - halfSize;
 

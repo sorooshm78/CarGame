@@ -6,7 +6,7 @@
 
 <p align="center">
   A top-down arcade racer built with <a href="https://godotengine.org">Godot 4</a> and C#.<br>
-  Weave through traffic on a two-way road for as long as you can. Every pixel forward is a point.
+  Weave through traffic on an 8-lane highway for as long as you can, picking up abilities along the way. Every pixel forward is a point.
 </p>
 
 <p align="center">
@@ -63,10 +63,25 @@ dotnet build
 
 - **Procedurally drawn world** — the road, sidewalks, trees, flowers, tire wear, asphalt grain and every car are drawn in code with `CanvasItem`. No image assets, so it stays crisp at any resolution.
 - **Scrolling scenery** — grass bands, lane dashes, sidewalk joints and trees all scroll at the road's speed; tree and grain placement is hashed from the grid cell, so the world is stable while it scrolls.
-- **Realistic traffic** — cars drive in lanes in both directions, oncoming traffic faces you, and a new car only spawns when the lanes beside it are free, so there is always a way through.
-- **Difficulty curve** — the road keeps accelerating the further you drive, and traffic speed is relative to yours.
+- **Realistic traffic** — cars drive in lanes on a one-way 8-lane road, keep a safe following distance, and a new car only spawns when the lanes beside it are free, so there is always a way through.
+- **Difficulty curve** — the road keeps accelerating the further you drive, and traffic starts sparse and gets denser over distance.
 - **Smooth handling** — steering eases the car toward the pressed direction exponentially: immediate, but without snapping or overshoot. The car leans into turns.
-- **Ghost ability** — glowing orbs appear on the road. Drive over one to charge the ability, press `Shift` to turn semi-transparent and pass straight through traffic for four seconds. The car fades back to solid as the bar in the HUD runs out.
+- **Six abilities** — glowing orbs appear on the road, color-coded by ability. Drive over one to hold its charge and press `Shift` to use it. One charge is held at a time; a new orb replaces it.
+
+  | Ability | Effect | Lasts |
+  |---|---|---|
+  | **Ghost** (cyan) | Car turns semi-transparent and passes through traffic | 4 s |
+  | **Slow-Mo** (violet) | Road and traffic slow to half speed | 4 s |
+  | **Turbo** (amber) | Road speeds up 60 % and points are doubled | 3 s |
+  | **Shrink** (lime) | Car and its collision box shrink to 60 % | 5 s |
+  | **Shockwave** (coral) | Instantly destroys every car within 250 px of yours | instant |
+  | **Shield** (gold) | The next crash is absorbed: the other car is destroyed, you keep driving | until used |
+
+  The pill in the bottom-right shows the held ability in its color: `SHIFT` when ready, `ACTIVE` with a draining bar while it runs, `EMPTY` once spent.
+
+  <p align="center">
+    <img src="docs/orbs.png" alt="The six ability orbs on the road: ghost, slow-mo, turbo, shrink, shockwave and shield" width="560">
+  </p>
 - **Full game loop** — main menu, pause menu, game-over screen with score and best, and a persistent best score saved to `user://`.
 - **Polished UI** — glass panels, pill-shaped HUD, pop and fade animations, keyboard-navigable menus.
 
@@ -77,7 +92,7 @@ dotnet build
 | Key | Action |
 |---|---|
 | `←` `→` `↑` `↓` or `W` `A` `S` `D` | Steer |
-| `Shift` | Activate the ghost ability (once charged) |
+| `Shift` | Use the held ability (once picked up) |
 | `Esc` | Pause / resume |
 | `Enter` / `Space` | Press the focused button |
 | `↑` `↓` | Move focus in menus |
@@ -103,9 +118,12 @@ Everything gameplay-related is an `[Export]` property, so it can be tweaked in t
 | `Player` | `Speed` | 420 | Player top speed (px/s) |
 | `Player` | `SteeringResponse` | 14 | How quickly the car reaches the input speed (higher = snappier) |
 | `Main` | `BottomMargin` | 20 | Gap under the player at the bottom edge |
-| `Main` | `GhostDuration` | 4 | How long the ghost ability lasts (seconds) |
-| `Pickups` | `FirstSpawnTime` | 6 | Seconds before the first ghost orb appears |
-| `Pickups` | `MinSpawnTime` / `MaxSpawnTime` | 9 / 16 | Seconds between ghost orbs |
+| `Main` | `GhostDuration` / `SlowMoDuration` / `TurboDuration` / `ShrinkDuration` | 4 / 4 / 3 / 5 | Timed ability durations (seconds) |
+| `Main` | `SlowMoMultiplier` / `TurboMultiplier` | 0.5 / 1.6 | Road speed multiplier while slow-mo / turbo runs |
+| `Main` | `TurboScoreMultiplier` | 2 | Point multiplier while turbo runs |
+| `Main` | `ShockwaveRadius` | 250 | Radius the shockwave clears (px) |
+| `Pickups` | `FirstSpawnTime` | 6 | Seconds before the first orb appears |
+| `Pickups` | `MinSpawnTime` / `MaxSpawnTime` | 9 / 16 | Seconds between orbs |
 
 Lower `MinGapTime` / `SideClearance` for denser traffic; raise `SpeedGain` for a harder difficulty curve.
 
@@ -121,7 +139,8 @@ Lower `MinGapTime` / `SideClearance` for denser traffic; raise `SpeedGain` for a
 ├── Save.cs                # Best score persistence (user://highscore.cfg)
 ├── road/                  # Road.cs: scrolling world (grass, trees, lanes, wear)
 ├── cars/                  # Cars.cs: traffic spawning, movement, collision
-├── pickups/               # Pickups.cs: ghost orbs that grant the ability
+├── abilities/             # Ability.cs: ability list, names, colors, behaviors
+├── pickups/               # Pickups.cs: colored orbs that grant abilities
 ├── player/                # Player.cs: input, steering, bounds
 ├── hud/                   # Score, GameOver and Pause overlays (CanvasLayers)
 ├── menu/                  # Main menu scene

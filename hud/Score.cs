@@ -1,10 +1,10 @@
 using Godot;
 
 // The heads-up display during play: a pill at the top-left shows the score,
-// one at the top-right the best score, and a pill at the bottom-center the
-// ghost ability (hidden until the first pickup is collected). The pills pop a
-// little each time the score changes, and the best pill pops once a run
-// passes the old record.
+// one at the top-right the best score, and a pill at the bottom-right the held
+// ability (hidden until the first pickup is collected), in that ability's color.
+// The pills pop a little each time the score changes, and the best pill pops
+// once a run passes the old record.
 public partial class Score : CanvasLayer
 {
 	private Label _valueLabel;
@@ -17,10 +17,13 @@ public partial class Score : CanvasLayer
 	private int _best;
 	private bool _beatBest;
 
-	private Control _ghostPill;
-	private ProgressBar _ghostBar;
-	private Label _ghostKey;
-	private Tween _ghostPunch;
+	private Control _abilityPill;
+	private ProgressBar _abilityBar;
+	private Label _abilityKey;
+	private Label _abilityName;
+	private Label _abilityIcon;
+	private StyleBoxFlat _barFill;
+	private Tween _abilityPunch;
 
 	public override void _Ready()
 	{
@@ -28,38 +31,55 @@ public partial class Score : CanvasLayer
 		_bestLabel = GetNode<Label>("Root/BestPill/Margin/Layout/Value");
 		_scorePill = GetNode<Control>("Root/ScorePill");
 		_bestPill = GetNode<Control>("Root/BestPill");
-		_ghostPill = GetNode<Control>("Root/GhostPill");
-		_ghostBar = _ghostPill.GetNode<ProgressBar>("Margin/Layout/Bar");
-		_ghostKey = _ghostPill.GetNode<Label>("Margin/Layout/Row/Key");
+		_abilityPill = GetNode<Control>("Root/AbilityPill");
+		_abilityBar = _abilityPill.GetNode<ProgressBar>("Margin/Layout/Bar");
+		_abilityKey = _abilityPill.GetNode<Label>("Margin/Layout/Row/Key");
+		_abilityName = _abilityPill.GetNode<Label>("Margin/Layout/Row/Name");
+		_abilityIcon = _abilityPill.GetNode<Label>("Margin/Layout/Row/Icon");
+		// The bar's fill style is shared with the scene file, so tint a private copy
+		_barFill = (StyleBoxFlat)_abilityBar.GetThemeStylebox("fill").Duplicate();
+		_abilityBar.AddThemeStyleboxOverride("fill", _barFill);
 	}
 
-	// Shows the ghost pill with a full bar: one charge is ready and Shift activates it
-	public void ShowGhostReady()
+	// Colors every part of the pill in the ability's color
+	private void TintPill(Ability ability)
 	{
-		_ghostPill.Visible = true;
-		_ghostBar.Value = 1.0;
-		_ghostKey.Text = "SHIFT";
-		Punch(_ghostPill, ref _ghostPunch);
+		Color color = AbilityInfo.Color(ability);
+		_abilityName.Text = AbilityInfo.Name(ability);
+		_abilityName.AddThemeColorOverride("font_color", color.Lightened(0.35f));
+		_abilityIcon.AddThemeColorOverride("font_color", color);
+		_abilityKey.AddThemeColorOverride("font_color", color);
+		_barFill.BgColor = color;
 	}
 
-	// Switches the pill to "active" when the ability starts
-	public void ShowGhostStarted()
+	// Shows the pill with a full bar: one charge of this ability is ready and Shift activates it
+	public void ShowAbilityReady(Ability ability)
 	{
-		_ghostKey.Text = "ACTIVE";
+		TintPill(ability);
+		_abilityPill.Visible = true;
+		_abilityBar.Value = 1.0;
+		_abilityKey.Text = "SHIFT";
+		Punch(_abilityPill, ref _abilityPunch);
 	}
 
-	// Updates the ghost bar while the ability runs (remaining = 0..1)
-	public void ShowGhostActive(float remaining)
+	// Switches the pill to "active" when a timed ability starts
+	public void ShowAbilityStarted()
 	{
-		_ghostBar.Value = remaining;
+		_abilityKey.Text = "ACTIVE";
 	}
 
-	// The ability has run out: the pill stays visible as an empty slot until the
-	// next orb is collected, so the player can see there is no charge left
-	public void ShowGhostEmpty()
+	// Updates the bar while a timed ability runs (remaining = 0..1)
+	public void ShowAbilityActive(float remaining)
 	{
-		_ghostBar.Value = 0.0;
-		_ghostKey.Text = "EMPTY";
+		_abilityBar.Value = remaining;
+	}
+
+	// The ability is spent: the pill stays visible as an empty slot until the next
+	// pickup, so the player can see there is no charge left
+	public void ShowAbilitySpent()
+	{
+		_abilityBar.Value = 0.0;
+		_abilityKey.Text = "EMPTY";
 	}
 
 	public void ShowBest(int best)

@@ -29,6 +29,14 @@ public partial class Road : Node2D
 	// Distance driven so far (pixels)
 	public float DistanceDriven { get; private set; }
 
+	// Multiplies the scroll speed and the distance gained, used by the slow-mo and turbo
+	// abilities. 1 is normal. The acceleration below always works on the unmultiplied
+	// ScrollSpeed, so an ability never permanently changes the car's real speed.
+	public float SpeedMultiplier { get; set; } = 1.0f;
+
+	// How fast the road is really scrolling right now, after the multiplier
+	public float EffectiveScrollSpeed => ScrollSpeed * SpeedMultiplier;
+
 	private const float EdgeLineWidth = 4.0f;
 	private const float LaneLineWidth = 4.0f;
 	private const float DashLength = 26.0f;      // Length of one dash of a lane divider
@@ -93,7 +101,7 @@ public partial class Road : Node2D
 		ScrollSpeed = Mathf.Min(ScrollSpeed + SpeedGain * (float)delta, MaxScrollSpeed);
 
 		// Slide the patterns down and ask Godot to draw the road again
-		float step = ScrollSpeed * (float)delta;
+		float step = EffectiveScrollSpeed * (float)delta;
 		DistanceDriven += step;
 		_dashOffset = Mathf.PosMod(_dashOffset + step, DashPeriod);
 		_grassOffset = Mathf.PosMod(_grassOffset + step, GrassPeriod);

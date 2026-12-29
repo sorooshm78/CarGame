@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using Godot;
 
 // The pickups lying on the road. Each one is a glowing orb that grants one charge
-// of the ghost ability when the player drives over it. The orbs scroll down with
-// the road, exactly like the traffic, and are removed when they leave the screen.
+// of one ability (see Ability.cs) when the player drives over it; its color tells
+// which one. The orbs scroll down with the road, exactly like the traffic, and are
+// removed when they leave the screen.
 // The node's origin is the top-left corner of the screen, the same as the road's.
 public partial class Pickups : Node2D
 {
@@ -13,7 +14,7 @@ public partial class Pickups : Node2D
 	[Export] public float MaxSpawnTime { get; set; } = 16.0f;
 
 	// The first pickup shows up after this many seconds, so the player learns the
-	// basic game before the ability enters the picture
+	// basic game before abilities enter the picture
 	[Export] public float FirstSpawnTime { get; set; } = 6.0f;
 
 	// An orb only appears where no traffic is within this distance (pixels) along the
@@ -28,9 +29,6 @@ public partial class Pickups : Node2D
 	private const float PulsePeriod = 1.2f;
 	private const float PulseAmount = 0.18f;
 
-	private static readonly Color OrbColor = new Color(0.45f, 0.80f, 1.00f);
-	private static readonly Color CoreColor = new Color(0.90f, 0.98f, 1.00f);
-	private static readonly Color GlowColor = new Color(0.45f, 0.80f, 1.00f, 0.28f);
 	private static readonly Color RingColor = new Color(1.0f, 1.0f, 1.0f, 0.75f);
 
 	private readonly List<Orb> _orbs = new List<Orb>();
@@ -40,10 +38,11 @@ public partial class Pickups : Node2D
 	private float _timeToNext;
 	private float _pulse;
 
-	// Center of one orb, in the parent's coordinates
-	private struct Orb
+	// One orb on the road: where it is and which ability it grants
+	public struct Orb
 	{
 		public Vector2 Position;
+		public Ability Ability;
 	}
 
 	// Number of orbs currently on the road
@@ -58,15 +57,17 @@ public partial class Pickups : Node2D
 		_timeToNext = FirstSpawnTime;
 	}
 
-	// Removes and returns the orb the car at "position" touches, or false if it touches none.
-	// Call this once per frame after moving; it consumes the orb so it can be granted once.
-	public bool TryCollect(Vector2 position, Vector2 size)
+	// Removes the orb the car at "position" touches and returns the ability it granted.
+	// Returns false if the car touches none. Call this once per frame after moving.
+	public bool TryCollect(Vector2 position, Vector2 size, out Ability ability)
 	{
+		ability = default;
 		Rect2 box = new Rect2(position - size / 2.0f, size);
 		for (int i = 0; i < _orbs.Count; i++)
 		{
 			if (box.Intersects(new Rect2(_orbs[i].Position - Vector2.One * Radius, Vector2.One * Radius * 2.0f)))
 			{
+				ability = _orbs[i].Ability;
 				_orbs.RemoveAt(i);
 				return true;
 			}
@@ -84,7 +85,7 @@ public partial class Pickups : Node2D
 		for (int i = _orbs.Count - 1; i >= 0; i--)
 		{
 			Orb orb = _orbs[i];
-			orb.Position.Y += _road.ScrollSpeed * step;
+			orb.Position.Y += _road.EffectiveScrollSpeed * step;
 			if (orb.Position.Y - Radius > screenBottom)
 			{
 				_orbs.RemoveAt(i);
@@ -105,9 +106,9 @@ public partial class Pickups : Node2D
 		QueueRedraw();
 	}
 
-	// Places a new orb at the top of a lane, above the screen so it slides in.
-	// Tries a few lanes and only takes one that is clear of traffic; returns false
-	// if none is, in which case the caller tries again next frame.
+	// Places a new orb of a random ability at the top of a lane, above the screen so
+	// it slides in. Tries a few lanes and only takes one that is clear of traffic;
+	// returns false if none is, in which case the caller tries again next frame.
 	private bool TrySpawn()
 	{
 		Vector2[] traffic = _cars.TrafficPositions();
@@ -116,7 +117,11 @@ public partial class Pickups : Node2D
 			int lane = _random.Next(_road.LaneCount);
 			if (IsClear(lane, traffic))
 			{
-				_orbs.Add(new Orb { Position = new Vector2(_road.LaneCenterX(lane), -Radius * 2.0f) });
+				_orbs.Add(new Orb
+				{
+					Position = new Vector2(_road.LaneCenterX(lane), -Radius * 2.0f),
+					Ability = AbilityInfo.Random(_random),
+				});
 				return true;
 			}
 		}
@@ -155,9 +160,13 @@ public partial class Pickups : Node2D
 
 		foreach (Orb orb in _orbs)
 		{
-			DrawCircle(orb.Position, Radius * 1.9f * breath, GlowColor);
-			DrawCircle(orb.Position, Radius * breath, OrbColor);
-			DrawCircle(orb.Position, Radius * 0.45f, CoreColor);
+			Color color = AbilityInfo.Color(orb.Ability);
+			Color glow = new Color(color, 0.28f);
+			Color core = color.Lightened(0.75f);
+
+			DrawCircle(orb.Position, Radius * 1.9f * breath, glow);
+			DrawCircle(orb.Position, Radius * breath, color);
+			DrawCircle(orb.Position, Radius * 0.45f, core);
 
 			// A thin ring so the orb reads as a collectible rather than a light on the road
 			DrawArc(orb.Position, Radius * breath, 0.0f, Mathf.Tau, 32, RingColor, 2.0f);

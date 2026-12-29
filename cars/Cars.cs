@@ -95,6 +95,49 @@ public partial class Cars : Node2D
 		}
 	}
 
+	// Removes the traffic car whose center is closest to "position". Used by the shield
+	// ability, which destroys the one car it collided with. Returns false if no car is on the road.
+	public bool RemoveNearest(Vector2 position)
+	{
+		int best = -1;
+		float bestDistance = float.PositiveInfinity;
+		for (int i = 0; i < _cars.Count; i++)
+		{
+			float distance = (_cars[i].Position - position).LengthSquared();
+			if (distance < bestDistance)
+			{
+				bestDistance = distance;
+				best = i;
+			}
+		}
+
+		if (best < 0)
+		{
+			return false;
+		}
+
+		_cars.RemoveAt(best);
+		return true;
+	}
+
+	// Removes every traffic car whose center lies within "radius" of "center".
+	// Returns how many were removed. Used by the shockwave ability.
+	public int ClearAround(Vector2 center, float radius)
+	{
+		int removed = 0;
+		float radiusSquared = radius * radius;
+		for (int i = _cars.Count - 1; i >= 0; i--)
+		{
+			if ((_cars[i].Position - center).LengthSquared() <= radiusSquared)
+			{
+				_cars.RemoveAt(i);
+				removed++;
+			}
+		}
+
+		return removed;
+	}
+
 	// Returns true if the car at "position" (its center) touches one of the traffic cars
 	public bool Hits(Vector2 position, Vector2 size)
 	{
@@ -193,9 +236,11 @@ public partial class Cars : Node2D
 	// How fast a car moves down the screen. The player's own speed (the road's scroll speed)
 	// carries every car downward; a car's own speed works against it, as all cars drive
 	// the same way as the player. Always positive: traffic is slower than the player.
+	// The whole result is scaled by the road's speed multiplier, so the traffic slows down
+	// and speeds up together with the road during slow-mo and turbo.
 	private float ScreenSpeedOf(float speed)
 	{
-		return _road.ScrollSpeed - speed;
+		return (_road.ScrollSpeed - speed) * _road.SpeedMultiplier;
 	}
 
 	// True if no car in the lanes right next to "lane" is close to "spot" vertically
