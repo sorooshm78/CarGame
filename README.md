@@ -29,6 +29,11 @@
 |:---:|:---:|
 | ![Main menu](docs/menu.png) | ![Game over](docs/gameover.png) |
 
+<p align="center">
+  <img src="docs/ghost_active.png" alt="Ghost ability active: the car turns semi-transparent and passes through traffic" width="720">
+  <br><sub><b>Ghost ability</b> — collect a glowing orb, press <code>Shift</code>, and drive straight through traffic while the bar drains.</sub>
+</p>
+
 ---
 
 ## ▶️ Play
@@ -61,6 +66,7 @@ dotnet build
 - **Realistic traffic** — cars drive in lanes in both directions, oncoming traffic faces you, and a new car only spawns when the lanes beside it are free, so there is always a way through.
 - **Difficulty curve** — the road keeps accelerating the further you drive, and traffic speed is relative to yours.
 - **Smooth handling** — steering eases the car toward the pressed direction exponentially: immediate, but without snapping or overshoot. The car leans into turns.
+- **Ghost ability** — glowing orbs appear on the road. Drive over one to charge the ability, press `Shift` to turn semi-transparent and pass straight through traffic for four seconds. The car fades back to solid as the bar in the HUD runs out.
 - **Full game loop** — main menu, pause menu, game-over screen with score and best, and a persistent best score saved to `user://`.
 - **Polished UI** — glass panels, pill-shaped HUD, pop and fade animations, keyboard-navigable menus.
 
@@ -71,6 +77,7 @@ dotnet build
 | Key | Action |
 |---|---|
 | `←` `→` `↑` `↓` or `W` `A` `S` `D` | Steer |
+| `Shift` | Activate the ghost ability (once charged) |
 | `Esc` | Pause / resume |
 | `Enter` / `Space` | Press the focused button |
 | `↑` `↓` | Move focus in menus |
@@ -96,6 +103,9 @@ Everything gameplay-related is an `[Export]` property, so it can be tweaked in t
 | `Player` | `Speed` | 420 | Player top speed (px/s) |
 | `Player` | `SteeringResponse` | 14 | How quickly the car reaches the input speed (higher = snappier) |
 | `Main` | `BottomMargin` | 20 | Gap under the player at the bottom edge |
+| `Main` | `GhostDuration` | 4 | How long the ghost ability lasts (seconds) |
+| `Pickups` | `FirstSpawnTime` | 6 | Seconds before the first ghost orb appears |
+| `Pickups` | `MinSpawnTime` / `MaxSpawnTime` | 9 / 16 | Seconds between ghost orbs |
 
 Lower `MinGapTime` / `SideClearance` for denser traffic; raise `SpeedGain` for a harder difficulty curve.
 
@@ -111,6 +121,7 @@ Lower `MinGapTime` / `SideClearance` for denser traffic; raise `SpeedGain` for a
 ├── Save.cs                # Best score persistence (user://highscore.cfg)
 ├── road/                  # Road.cs: scrolling world (grass, trees, lanes, wear)
 ├── cars/                  # Cars.cs: traffic spawning, movement, collision
+├── pickups/               # Pickups.cs: ghost orbs that grant the ability
 ├── player/                # Player.cs: input, steering, bounds
 ├── hud/                   # Score, GameOver and Pause overlays (CanvasLayers)
 ├── menu/                  # Main menu scene

@@ -23,6 +23,9 @@ public partial class Player : Node2D
 	// the collision box stays axis-aligned.
 	private const float MaxTilt = 0.055f;
 
+	// How transparent the car is while the ghost ability is active
+	private const float GhostAlpha = 0.4f;
+
 	// Current velocity (pixels per second) and the lean angle it produces
 	private Vector2 _velocity;
 	private float _tilt;
@@ -31,6 +34,23 @@ public partial class Player : Node2D
 	// It is set by the scene that owns the player (see Main.cs).
 	// While it has no area, the car can move freely.
 	public Rect2 MovementBounds { get; set; }
+
+	// True while the ghost ability is active: the car is drawn semi-transparent
+	// and traffic no longer counts as a crash (see Main.cs).
+	private bool _isGhost;
+	public bool IsGhost => _isGhost;
+
+	// Turns the ghost ability on or off. The car fades in and out; Main owns the timer.
+	public void SetGhost(bool active)
+	{
+		if (active == _isGhost)
+		{
+			return;
+		}
+
+		_isGhost = active;
+		Modulate = active ? new Color(1.0f, 1.0f, 1.0f, GhostAlpha) : Godot.Colors.White;
+	}
 
 	public override void _Process(double delta)
 	{

@@ -1,8 +1,9 @@
-[gd_scene load_steps=8 format=3 uid="uid://k82j3l7jvqht"]
+[gd_scene load_steps=9 format=3 uid="uid://k82j3l7jvqht"]
 
 [ext_resource type="Script" uid="uid://c4b70817rmasx" path="res://Main.cs" id="1_main"]
 [ext_resource type="PackedScene" path="res://road/road.tscn" id="2_road"]
 [ext_resource type="Script" path="res://cars/Cars.cs" id="5_cars"]
+[ext_resource type="Script" path="res://pickups/Pickups.cs" id="8_pickups"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://hud/score.tscn" id="4_score"]
 [ext_resource type="PackedScene" path="res://hud/gameover.tscn" id="6_gameover"]
@@ -15,6 +16,9 @@ script = ExtResource("1_main")
 
 [node name="Cars" type="Node2D" parent="."]
 script = ExtResource("5_cars")
+
+[node name="Pickups" type="Node2D" parent="."]
+script = ExtResource("8_pickups")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 

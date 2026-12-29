@@ -1,7 +1,21 @@
-[gd_scene load_steps=3 format=3 uid="uid://prqihxlte4pm"]
+[gd_scene load_steps=5 format=3 uid="uid://prqihxlte4pm"]
 
 [ext_resource type="Script" uid="uid://c5u6mpbefwkgm" path="res://hud/Score.cs" id="1_score"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="bar_bg"]
+bg_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_fill"]
+bg_color = Color(0.45, 0.8, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [node name="Score" type="CanvasLayer"]
 script = ExtResource("1_score")
@@ -92,3 +106,66 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.55)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 26
 text = "0"
+
+[node name="GhostPill" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -216.0
+offset_top = -70.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Pill"
+
+[node name="Margin" type="MarginContainer" parent="Root/GhostPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="Layout" type="VBoxContainer" parent="Root/GhostPill/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Row" type="HBoxContainer" parent="Root/GhostPill/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="Label" parent="Root/GhostPill/Margin/Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "●"
+
+[node name="Caption" type="Label" parent="Root/GhostPill/Margin/Layout/Row"]
+layout_mode = 2
+theme_type_variation = &"Title"
+theme_override_colors/font_color = Color(0.9, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "GHOST"
+
+[node name="Key" type="Label" parent="Root/GhostPill/Margin/Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "SHIFT"
+
+[node name="Bar" type="ProgressBar" parent="Root/GhostPill/Margin/Layout"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("bar_fill")
+max_value = 1.0
+step = 0.01
+value = 1.0
+show_percentage = false
