@@ -119,21 +119,48 @@ public partial class Cars : Node2D
 		float step = (float)delta;
 		float screenBottom = GetViewportRect().Size.Y;
 
-		for (int i = _cars.Count - 1; i >= 0; i--)
+		// Sort by lane, then top to bottom, so every car's leader (the car ahead in
+		// its lane) is simply the previous entry with the same lane number.
+		_cars.Sort((a, b) => a.Lane != b.Lane ? a.Lane.CompareTo(b.Lane) : a.Position.Y.CompareTo(b.Position.Y));
+
+		Car leader = default;
+		bool hasLeader = false;
+		for (int i = 0; i < _cars.Count; i++)
 		{
 			Car car = _cars[i];
 
+			// The leader is only valid within the same lane
+			hasLeader = hasLeader && leader.Lane == car.Lane;
+
 			// The screen speed is read fresh every frame, so cars keep their true speed
 			// relative to the road while the road keeps accelerating
-			car.Position.Y += ScreenSpeedOf(car.Speed) * step;
+			float speed = ScreenSpeedOf(car.Speed);
 
-			if (car.Position.Y - CarPainter.HalfLength > screenBottom)
+			// Car following: a car never drives through the car ahead of it. When it has
+			// closed to within MinGap it matches the leader's screen speed, and it is
+			// clamped so a big frame step can never push it past.
+			if (hasLeader)
+			{
+				float gap = car.Position.Y - leader.Position.Y;
+				if (gap < MinGap)
+				{
+					speed = Mathf.Min(speed, ScreenSpeedOf(leader.Speed));
+					car.Position.Y = leader.Position.Y + MinGap;
+				}
+			}
+
+			car.Position.Y += speed * step;
+			_cars[i] = car;
+			leader = car;
+			hasLeader = true;
+		}
+
+		// Remove cars that have left the screen at the bottom
+		for (int i = _cars.Count - 1; i >= 0; i--)
+		{
+			if (_cars[i].Position.Y - CarPainter.HalfLength > screenBottom)
 			{
 				_cars.RemoveAt(i);
-			}
-			else
-			{
-				_cars[i] = car;
 			}
 		}
 
