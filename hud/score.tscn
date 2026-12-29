@@ -1,21 +1,94 @@
-[gd_scene format=3 uid="uid://prqihxlte4pm"]
+[gd_scene load_steps=3 format=3 uid="uid://prqihxlte4pm"]
 
 [ext_resource type="Script" uid="uid://c5u6mpbefwkgm" path="res://hud/Score.cs" id="1_score"]
+[ext_resource type="Theme" path="res://ui/theme.tres" id="2_theme"]
 
-[node name="Score" type="Label" unique_id=804332502]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -7.0
-offset_top = 51.0
-offset_right = 143.0
-offset_bottom = 99.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(0.996875, 0.1556351, 0.08415912, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 32
-text = "0"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Score" type="CanvasLayer"]
 script = ExtResource("1_score")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="ScorePill" type="PanelContainer" parent="Root"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 16.0
+offset_bottom = 14.0
+grow_horizontal = 1
+grow_vertical = 1
+theme_type_variation = &"Pill"
+
+[node name="Margin" type="MarginContainer" parent="Root/ScorePill"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 10
+
+[node name="Layout" type="HBoxContainer" parent="Root/ScorePill/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Root/ScorePill/Margin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.85, 0.62, 1)
+theme_override_font_sizes/font_size = 14
+text = "SCORE"
+vertical_alignment = 1
+
+[node name="Value" type="Label" parent="Root/ScorePill/Margin/Layout"]
+layout_mode = 2
+theme_type_variation = &"Title"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.55)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 34
+text = "0"
+
+[node name="BestPill" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 14.0
+grow_horizontal = 0
+grow_vertical = 1
+theme_type_variation = &"Pill"
+
+[node name="Margin" type="MarginContainer" parent="Root/BestPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 10
+
+[node name="Layout" type="HBoxContainer" parent="Root/BestPill/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Root/BestPill/Margin/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.72, 0.38, 1)
+theme_override_font_sizes/font_size = 14
+text = "BEST"
+vertical_alignment = 1
+
+[node name="Value" type="Label" parent="Root/BestPill/Margin/Layout"]
+layout_mode = 2
+theme_type_variation = &"Title"
+theme_override_colors/font_color = Color(0.98, 0.8, 0.15, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.55)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 26
+text = "0"

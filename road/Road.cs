@@ -25,7 +25,7 @@ public partial class Road : Node2D
 	[Export] public float MaxScrollSpeed { get; set; } = 900.0f;
 
 	// How much the scrolling speeds up every second (pixels per second per second)
-	[Export] public float SpeedGain { get; set; } = 9.0f;
+	[Export] public float SpeedGain { get; set; } = 6.0f;
 
 	// Distance driven so far (pixels)
 	public float DistanceDriven { get; private set; }

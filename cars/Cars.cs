@@ -11,18 +11,18 @@ using Godot;
 public partial class Cars : Node2D
 {
 	// Slowest and fastest speed of a traffic car on the road (pixels per second), independent of the player
-	[Export] public float MinTrafficSpeed { get; set; } = 130.0f;
+	[Export] public float MinTrafficSpeed { get; set; } = 120.0f;
 	[Export] public float MaxTrafficSpeed { get; set; } = 220.0f;
 
 	// Shortest and longest time (seconds) between two cars in the same lane passing one spot
-	[Export] public float MinGapTime { get; set; } = 0.9f;
-	[Export] public float MaxGapTime { get; set; } = 2.2f;
+	[Export] public float MinGapTime { get; set; } = 2.6f;
+	[Export] public float MaxGapTime { get; set; } = 5.2f;
 
 	// A new car keeps at least this far (pixels) from cars in the lanes beside it
-	[Export] public float SideClearance { get; set; } = 190.0f;
+	[Export] public float SideClearance { get; set; } = 340.0f;
 
 	// Shortest distance (pixels) between the centers of two cars in one lane
-	private static readonly float MinGap = CarPainter.Size.Y + 70.0f;
+	private static readonly float MinGap = CarPainter.Size.Y + 120.0f;
 
 	// How many pixels the car bodies may overlap before it counts as a crash
 	private const float CrashTolerance = 6.0f;
@@ -43,8 +43,6 @@ public partial class Cars : Node2D
 		public bool Oncoming;
 		// Speed of the car on the road (pixels per second)
 		public float Speed;
-		// How fast the car moves down the screen (pixels per second)
-		public float ScreenSpeed;
 		public CarColors Colors;
 	}
 
@@ -68,13 +66,13 @@ public partial class Cars : Node2D
 	{
 		_road = road;
 
-		// Fill the upper part of the road with cars so the game does not start on an empty road.
+		// Fill the upper part of the road sparsely with cars so the game does not start on an empty road.
 		// The lower part stays clear, so the player has time to get going.
-		float fillUntil = GetViewportRect().Size.Y * 0.6f;
+		float fillUntil = GetViewportRect().Size.Y * 0.38f;
 		for (int lane = 0; lane < _road.LaneCount; lane++)
 		{
 			// Neighbouring lanes are staggered, so the player always finds a gap to slip through
-			float y = -CarPainter.HalfLength - lane * MinGap * 0.33f;
+			float y = -CarPainter.HalfLength - lane * MinGap * 0.5f;
 			for (; y < fillUntil; y += NextGap(lane))
 			{
 				_cars.Add(MakeCar(lane, new Vector2(_road.LaneCenterX(lane), y)));
@@ -112,7 +110,10 @@ public partial class Cars : Node2D
 		for (int i = _cars.Count - 1; i >= 0; i--)
 		{
 			Car car = _cars[i];
-			car.Position.Y += car.ScreenSpeed * step;
+
+			// The screen speed is read fresh every frame, so cars keep their true speed
+			// relative to the road while the road keeps accelerating
+			car.Position.Y += ScreenSpeedOf(car.Speed, car.Oncoming) * step;
 
 			if (car.Position.Y - CarPainter.HalfLength > screenBottom)
 			{
@@ -182,7 +183,6 @@ public partial class Cars : Node2D
 			Position = position,
 			Oncoming = oncoming,
 			Speed = speed,
-			ScreenSpeed = ScreenSpeedOf(speed, oncoming),
 			Colors = CarPainter.RandomPalette(_random),
 		};
 	}
@@ -201,7 +201,7 @@ public partial class Cars : Node2D
 			}
 		}
 
-		Vector2 spot = new Vector2(_road.LaneCenterX(lane), -CarPainter.HalfLength - 10.0f);
+		Vector2 spot = new Vector2(_road.LaneCenterX(lane), -CarPainter.HalfLength - 24.0f);
 
 		// The last car in the lane has to have moved far enough down first
 		if (topmost < spot.Y + _laneGap[lane])
