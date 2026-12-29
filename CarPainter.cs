@@ -4,17 +4,21 @@ using Godot;
 // Colors of one car, used by CarPainter.
 public readonly record struct CarColors(Color Body, Color Hood, Color Roof, Color Window)
 {
-	// Builds a full color set from one paint color: a lighter hood and trunk,
-	// a darker cabin and the same bluish glass for every car
+	// Builds a full color set from one paint color: a slightly lighter hood and trunk,
+	// a darker roof, and the dark tinted glass every car shares
 	public CarColors(Color body)
-		: this(body, body.Lightened(0.24f), body.Darkened(0.34f), new Color(0.52f, 0.68f, 0.86f))
+		: this(body, body.Lightened(0.12f), body.Darkened(0.20f), new Color(0.11f, 0.15f, 0.20f))
 	{
 	}
 }
 
-// Draws a car seen from above, with the front pointing up.
-// The car is 60 by 110 pixels (including wheels and mirrors) and is centered on the given point.
-// Every car in the game (the player and the traffic) is drawn by this class, so they all share one look.
+// Draws a car seen from above, with the front pointing up, in the style of a real
+// sedan: tires tucked under the body, a windshield and rear window whose pillars
+// slant inward, side windows with a B-pillar, mirrors at the A-pillars, dark light
+// housings with amber corner indicators, and a grille between the headlights.
+// The car is 60 by 110 pixels and is centered on the given point.
+// Every car in the game (the player and the traffic) is drawn by this class,
+// so they all share one look.
 public static class CarPainter
 {
 	// Size of the car's bounding box (pixels), including wheels and mirrors
@@ -23,28 +27,31 @@ public static class CarPainter
 	// Half of the car's length. The front bumper is at -HalfLength, the rear bumper at +HalfLength.
 	public static readonly float HalfLength = Size.Y / 2.0f;
 
-	private static readonly Color ShadowColor = new Color(0.0f, 0.0f, 0.0f, 0.28f);
-	private static readonly Color TireColor = new Color(0.09f, 0.09f, 0.10f);
-	private static readonly Color HubColor = new Color(0.55f, 0.56f, 0.60f);
-	private static readonly Color HeadlightColor = new Color(1.00f, 0.97f, 0.70f);
-	private static readonly Color TaillightColor = new Color(0.92f, 0.14f, 0.14f);
+	private static readonly Color ShadowColor = new Color(0.0f, 0.0f, 0.0f, 0.26f);
+	private static readonly Color TireColor = new Color(0.08f, 0.08f, 0.09f);
+	private static readonly Color HeadlightColor = new Color(0.97f, 0.94f, 0.78f);
+	private static readonly Color TaillightColor = new Color(0.88f, 0.12f, 0.12f);
+	private static readonly Color IndicatorColor = new Color(0.95f, 0.62f, 0.10f);
+	private static readonly Color HousingColor = new Color(0.0f, 0.0f, 0.0f, 0.32f);
 	private static readonly Color GlossColor = new Color(1.0f, 1.0f, 1.0f, 0.13f);
+	private static readonly Color StreakColor = new Color(1.0f, 1.0f, 1.0f, 0.30f);
 	private static readonly Color ShadeColor = new Color(0.0f, 0.0f, 0.0f, 0.16f);
-	private static readonly Color StripeColor = new Color(1.0f, 1.0f, 1.0f, 0.20f);
+	private static readonly Color RoofLightColor = new Color(1.0f, 1.0f, 1.0f, 0.10f);
 
-	// Colors of the cars in traffic. The player's green is left out on purpose,
-	// so the player can always tell their own car apart.
+	// Colors of the cars in traffic, the way a real street looks: mostly white,
+	// silver, gray and black, with a few colored ones. The player's green is left
+	// out on purpose, so the player can always tell their own car apart.
 	private static readonly CarColors[] Palette =
 	{
-		new CarColors(new Color(0.85f, 0.16f, 0.18f)), // red
-		new CarColors(new Color(0.15f, 0.38f, 0.85f)), // blue
 		new CarColors(new Color(0.92f, 0.93f, 0.95f)), // white
-		new CarColors(new Color(0.98f, 0.66f, 0.12f)), // amber
-		new CarColors(new Color(0.20f, 0.22f, 0.28f)), // charcoal
-		new CarColors(new Color(0.62f, 0.26f, 0.78f)), // purple
-		new CarColors(new Color(0.08f, 0.66f, 0.80f)), // teal
-		new CarColors(new Color(0.90f, 0.36f, 0.55f)), // rose
-		new CarColors(new Color(0.76f, 0.77f, 0.80f)), // silver
+		new CarColors(new Color(0.78f, 0.80f, 0.83f)), // silver
+		new CarColors(new Color(0.52f, 0.54f, 0.57f)), // gray
+		new CarColors(new Color(0.16f, 0.17f, 0.20f)), // black
+		new CarColors(new Color(0.78f, 0.14f, 0.14f)), // red
+		new CarColors(new Color(0.14f, 0.26f, 0.52f)), // dark blue
+		new CarColors(new Color(0.82f, 0.74f, 0.58f)), // beige
+		new CarColors(new Color(0.14f, 0.34f, 0.22f)), // dark green
+		new CarColors(new Color(0.48f, 0.16f, 0.20f)), // maroon
 	};
 
 	// Picks a random color set for a traffic car
@@ -60,69 +67,79 @@ public static class CarPainter
 		canvas.DrawSetTransform(center, rotation, Vector2.One);
 
 		// Soft drop shadow, so the car looks raised above the road
-		Round(canvas, new Rect2(o + new Vector2(4, 6), Size), 16, ShadowColor);
+		Round(canvas, Shift(o, 4, 6, 52, 110), 16, ShadowColor);
 
-		// Four wheels sticking out from the sides (front pair near the top, rear pair near the bottom)
-		foreach (Rect2 wheel in new[] { new Rect2(0, 14, 10, 24), new Rect2(50, 14, 10, 24), new Rect2(0, 72, 10, 24), new Rect2(50, 72, 10, 24) })
+		// Tires tucked under the body: only a thin sliver peeks out on each side
+		foreach (Rect2 tire in new[] { new Rect2(2, 8, 8, 24), new Rect2(50, 8, 8, 24), new Rect2(2, 72, 8, 24), new Rect2(50, 72, 8, 24) })
 		{
-			Rect2 tire = wheel; tire.Position += o;
-			Round(canvas, tire, 4, TireColor);
-			canvas.DrawRect(new Rect2(tire.Position + new Vector2(3, 6), new Vector2(4, 12)), HubColor);
+			Rect2 t = tire; t.Position += o;
+			Round(canvas, t, 3, TireColor);
 		}
 
-		// Main body: a dark rim (the outline) with the painted body on top
-		Round(canvas, Shift(o, 6, 1, 48, 108), 13, colors.Roof);
-		Round(canvas, Shift(o, 8, 2, 44, 106), 11, colors.Body);
+		// Body: a thin darker rim around the paint, then the painted body itself
+		Round(canvas, Shift(o, 5, 0, 50, 110), 13, colors.Roof);
+		Round(canvas, Shift(o, 6, 1, 48, 108), 12, colors.Body);
 
-		// Hood (front) and trunk (rear) panels in the lighter color
-		Round(canvas, Shift(o, 11, 6, 38, 21), 6, colors.Hood);
-		Round(canvas, Shift(o, 11, 83, 38, 21), 6, colors.Hood);
+		// Hood (front) and trunk (rear) catch a little more light than the sides
+		Round(canvas, Shift(o, 10, 5, 40, 24), 8, colors.Hood);
+		Round(canvas, Shift(o, 10, 81, 40, 24), 8, colors.Hood);
 
-		// A subtle racing stripe down the middle, running over hood and trunk.
-		// The cabin and windows are drawn on top of it, so it only shows on the paint.
-		Round(canvas, Shift(o, 26, 2, 8, 106), 3, StripeColor);
+		// Gloss along the left side and shade along the right: curved bodywork
+		canvas.DrawRect(Shift(o, 9, 7, 3, 96), GlossColor);
+		canvas.DrawRect(Shift(o, 48, 7, 4, 96), ShadeColor);
 
 		// Windshield and rear window as trapezoids: the pillars slant inward toward the roof
 		canvas.DrawColoredPolygon(WindshieldPoints(o), colors.Window);
 		canvas.DrawColoredPolygon(RearWindowPoints(o), colors.Window);
 
-		// Roof band between the windows, with thin side glass beside it
-		Round(canvas, Shift(o, 13, 44, 34, 22), 4, colors.Roof);
-		canvas.DrawRect(Shift(o, 9, 46, 3, 18), colors.Window);
-		canvas.DrawRect(Shift(o, 48, 46, 3, 18), colors.Window);
+		// Side windows along the cabin, with a B-pillar tick splitting front and rear doors
+		Round(canvas, Shift(o, 9, 42, 7, 26), 3, colors.Window);
+		Round(canvas, Shift(o, 44, 42, 7, 26), 3, colors.Window);
+		canvas.DrawRect(Shift(o, 9, 53, 7, 3), colors.Roof);
+		canvas.DrawRect(Shift(o, 44, 53, 7, 3), colors.Roof);
+
+		// Roof panel between the windows, catching sunlight
+		Round(canvas, Shift(o, 14, 44, 32, 22), 4, colors.Roof);
+		canvas.DrawRect(Shift(o, 17, 46, 26, 3), RoofLightColor);
 
 		// Slanted streaks of light on both windows
-		canvas.DrawLine(o + new Vector2(20, 42), o + new Vector2(28, 31), GlossColor, 2.5f);
-		canvas.DrawLine(o + new Vector2(40, 68), o + new Vector2(32, 77), GlossColor, 2.5f);
+		canvas.DrawLine(o + new Vector2(19, 41), o + new Vector2(27, 32), StreakColor, 2.0f);
+		canvas.DrawLine(o + new Vector2(41, 77), o + new Vector2(35, 71), StreakColor, 2.0f);
 
-		// Side mirrors
-		Round(canvas, Shift(o, 2, 31, 7, 6), 2, colors.Body);
-		Round(canvas, Shift(o, 51, 31, 7, 6), 2, colors.Body);
+		// Side mirrors at the windshield base
+		Round(canvas, Shift(o, 2, 28, 6, 5), 2, colors.Body);
+		Round(canvas, Shift(o, 52, 28, 6, 5), 2, colors.Body);
 
-		// Headlights (front) and taillights (rear)
-		Round(canvas, Shift(o, 11, 2, 12, 5), 2, HeadlightColor);
-		Round(canvas, Shift(o, 37, 2, 12, 5), 2, HeadlightColor);
-		Round(canvas, Shift(o, 10, 103, 13, 5), 2, TaillightColor);
-		Round(canvas, Shift(o, 37, 103, 13, 5), 2, TaillightColor);
+		// Dark housings make the lights read on every paint color
+		Round(canvas, Shift(o, 8, 0, 15, 7), 3, HousingColor);
+		Round(canvas, Shift(o, 37, 0, 15, 7), 3, HousingColor);
+		Round(canvas, Shift(o, 8, 103, 15, 7), 3, HousingColor);
+		Round(canvas, Shift(o, 37, 103, 15, 7), 3, HousingColor);
 
-		// A small grille at the front, between the headlights
-		Round(canvas, Shift(o, 24, 8, 12, 3), 1.5f, colors.Roof.Darkened(0.35f));
+		// Headlights (front), taillights (rear) and amber corner indicators
+		Round(canvas, Shift(o, 9, 1, 13, 5), 2, HeadlightColor);
+		Round(canvas, Shift(o, 38, 1, 13, 5), 2, HeadlightColor);
+		Round(canvas, Shift(o, 9, 104, 13, 5), 2, TaillightColor);
+		Round(canvas, Shift(o, 38, 104, 13, 5), 2, TaillightColor);
+		canvas.DrawRect(Shift(o, 6, 2, 2, 3), IndicatorColor);
+		canvas.DrawRect(Shift(o, 52, 2, 2, 3), IndicatorColor);
+		canvas.DrawRect(Shift(o, 6, 105, 2, 3), IndicatorColor);
+		canvas.DrawRect(Shift(o, 52, 105, 2, 3), IndicatorColor);
 
-		// Gloss along the left side and shade along the right side: makes the body look curved
-		canvas.DrawRect(Shift(o, 15, 10, 4, 92), GlossColor);
-		canvas.DrawRect(Shift(o, 42, 10, 5, 92), ShadeColor);
+		// Grille between the headlights
+		canvas.DrawRect(Shift(o, 24, 3, 12, 2), HousingColor);
 	}
 
 	// Windshield corners: wide at the cowl (front), narrower where it meets the roof
 	private static Vector2[] WindshieldPoints(Vector2 o) => new[]
 	{
-		o + new Vector2(12, 30), o + new Vector2(48, 30), o + new Vector2(45, 45), o + new Vector2(15, 45),
+		o + new Vector2(11, 30), o + new Vector2(49, 30), o + new Vector2(45, 44), o + new Vector2(15, 44),
 	};
 
 	// Rear window corners: wide where it meets the roof, narrower at the trunk
 	private static Vector2[] RearWindowPoints(Vector2 o) => new[]
 	{
-		o + new Vector2(13, 66), o + new Vector2(47, 66), o + new Vector2(45, 79), o + new Vector2(15, 79),
+		o + new Vector2(15, 66), o + new Vector2(45, 66), o + new Vector2(43, 79), o + new Vector2(17, 79),
 	};
 
 	// A rectangle measured from the top-left corner of the car, moved by the offset
