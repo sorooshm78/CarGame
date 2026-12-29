@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/menu.png" alt="Green Box main menu" width="720">
+  <img src="docs/menu.png" alt="CarGame main menu" width="720">
 </p>
 
-<h1 align="center">Green Box</h1>
+<h1 align="center">CarGame</h1>
 
 <p align="center">
   A top-down arcade racer built with <a href="https://godotengine.org">Godot 4</a> and C#.<br>
@@ -122,7 +122,7 @@ Lower `MinGapTime` / `SideClearance` for denser traffic; raise `SpeedGain` for a
 
 ## 📝 Notes
 
-- The best score is stored in Godot's `user://` directory (`%APPDATA%/Godot/app_userdata/Green Box/` on Windows, `~/.local/share/godot/app_userdata/Green Box/` on Linux, `~/Library/Application Support/Godot/app_userdata/Green Box/` on macOS).
+- The best score is stored in Godot's `user://` directory (`%APPDATA%/Godot/app_userdata/CarGame/` on Windows, `~/.local/share/godot/app_userdata/CarGame/` on Linux, `~/Library/Application Support/Godot/app_userdata/CarGame/` on macOS). Records set before the project was renamed from *Green Box* are carried over automatically.
 - The game is rendered at a 960 × 540 viewport and scales with the window; the road layout recalculates on resize.
 
 ---

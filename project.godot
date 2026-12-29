@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Green Box"
+config/name="CarGame"
 run/main_scene="res://menu/menu.tscn"
 config/features=PackedStringArray("4.8", "C#")
 
@@ -21,7 +21,7 @@ window/size/viewport_height=540
 
 [dotnet]
 
-project/assembly_name="GreenBox"
+project/assembly_name="CarGame"
 
 [input]
 
