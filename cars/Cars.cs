@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-// The other cars on the road. They drive in their lanes and never change lanes:
-// the lanes left of the yellow line carry oncoming traffic (driving down the screen, seen from the front),
-// the lanes right of it carry cars going the same way as the player (slower than the player, so they slide down).
+// The other cars on the road. They all drive the same way as the player, in their own lanes,
+// and never change lanes. They are slower than the player, so they slide down the screen.
 // Cars enter at the top of the screen and are removed when they have left it at the bottom.
 // A new car is only placed when the lanes next to it are free at that spot, so there is always a way through.
+// Traffic starts sparse and gets denser the further the player has driven (see DensityRamp).
 // The node's origin is the top-left corner of the screen, the same as the road's.
 public partial class Cars : Node2D
 {
@@ -15,8 +15,17 @@ public partial class Cars : Node2D
 	[Export] public float MaxTrafficSpeed { get; set; } = 220.0f;
 
 	// Shortest and longest time (seconds) between two cars in the same lane passing one spot
+	// once the traffic has reached its full density
 	[Export] public float MinGapTime { get; set; } = 2.6f;
 	[Export] public float MaxGapTime { get; set; } = 5.2f;
+
+	// How sparse the traffic is at the very start, as a multiple of the gap times above.
+	// 3 means the first cars are three times as far apart as they end up.
+	[Export] public float StartGapScale { get; set; } = 3.0f;
+
+	// Distance (pixels) over which the traffic goes from its starting sparseness to full density.
+	// At half this distance the gap is about 60% of the way to its final value.
+	[Export] public float DensityRampDistance { get; set; } = 20000.0f;
 
 	// A new car keeps at least this far (pixels) from cars in the lanes beside it
 	[Export] public float SideClearance { get; set; } = 340.0f;
@@ -39,12 +48,15 @@ public partial class Cars : Node2D
 		public int Lane;
 		// Center of the car, in the parent's coordinates
 		public Vector2 Position;
-		// True if the car drives toward the player (front pointing down)
-		public bool Oncoming;
 		// Speed of the car on the road (pixels per second)
 		public float Speed;
 		public CarColors Colors;
 	}
+
+	// How far the gap times are still stretched at the current distance: StartGapScale at
+	// the start, easing down to 1 (full density). Exponential so the change is felt early
+	// and settles smoothly instead of snapping at the end.
+	private float GapScale => 1.0f + (StartGapScale - 1.0f) * Mathf.Exp(-_road.DistanceDriven / DensityRampDistance);
 
 	// Number of cars currently on the road
 	public int CarCount => _cars.Count;
@@ -113,7 +125,7 @@ public partial class Cars : Node2D
 
 			// The screen speed is read fresh every frame, so cars keep their true speed
 			// relative to the road while the road keeps accelerating
-			car.Position.Y += ScreenSpeedOf(car.Speed, car.Oncoming) * step;
+			car.Position.Y += ScreenSpeedOf(car.Speed) * step;
 
 			if (car.Position.Y - CarPainter.HalfLength > screenBottom)
 			{
@@ -137,7 +149,7 @@ public partial class Cars : Node2D
 	{
 		foreach (Car car in _cars)
 		{
-			CarPainter.Draw(this, car.Position, car.Oncoming ? Mathf.Pi : 0.0f, car.Colors);
+			CarPainter.Draw(this, car.Position, 0.0f, car.Colors);
 		}
 	}
 
@@ -145,17 +157,18 @@ public partial class Cars : Node2D
 	// so the cars keep their rhythm as the player gets faster. Never shorter than MinGap.
 	private float NextGap(int lane)
 	{
-		float time = Mathf.Lerp(MinGapTime, MaxGapTime, _random.NextSingle());
-		float speed = ScreenSpeedOf(_random.NextSingle() < 0.5f ? MinTrafficSpeed : MaxTrafficSpeed, _road.IsOncoming(lane));
+		float time = Mathf.Lerp(MinGapTime, MaxGapTime, _random.NextSingle()) * GapScale;
+		float speed = ScreenSpeedOf(_random.NextSingle() < 0.5f ? MinTrafficSpeed : MaxTrafficSpeed);
 		_laneGap[lane] = Mathf.Max(speed * time, MinGap);
 		return _laneGap[lane];
 	}
 
 	// How fast a car moves down the screen. The player's own speed (the road's scroll speed)
-	// carries every car downward; a car's own speed either adds to that (oncoming) or works against it.
-	private float ScreenSpeedOf(float speed, bool oncoming)
+	// carries every car downward; a car's own speed works against it, as all cars drive
+	// the same way as the player. Always positive: traffic is slower than the player.
+	private float ScreenSpeedOf(float speed)
 	{
-		return oncoming ? _road.ScrollSpeed + speed : _road.ScrollSpeed - speed;
+		return _road.ScrollSpeed - speed;
 	}
 
 	// True if no car in the lanes right next to "lane" is close to "spot" vertically
@@ -174,14 +187,12 @@ public partial class Cars : Node2D
 
 	private Car MakeCar(int lane, Vector2 position)
 	{
-		bool oncoming = _road.IsOncoming(lane);
 		float speed = Mathf.Lerp(MinTrafficSpeed, MaxTrafficSpeed, _random.NextSingle());
 
 		return new Car
 		{
 			Lane = lane,
 			Position = position,
-			Oncoming = oncoming,
 			Speed = speed,
 			Colors = CarPainter.RandomPalette(_random),
 		};

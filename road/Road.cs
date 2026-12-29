@@ -1,18 +1,17 @@
 using Godot;
 
-// Draws a vertical two-way road seen from above:
-// grass with trees on both sides, sidewalks, asphalt in the middle, white edge lines,
-// a double yellow center line that separates the two directions
-// and dashed white lines between the lanes of the same direction.
+// Draws a vertical one-way road seen from above:
+// grass with trees on both sides, sidewalks, asphalt in the middle, white edge lines
+// and dashed white lines between the lanes. All traffic drives in the same direction.
 // Everything on the road scrolls downward, so the car looks like it is driving forward.
 // The more distance the car has driven, the faster the road scrolls, until MaxScrollSpeed.
 public partial class Road : Node2D
 {
-	// Number of lanes in each direction
-	[Export] public int LanesPerDirection { get; set; } = 3;
+	// Number of lanes on the road
+	[Export] public int LaneCount { get; set; } = 8;
 
 	// Width of a single lane (pixels)
-	[Export] public float LaneWidth { get; set; } = 80.0f;
+	[Export] public float LaneWidth { get; set; } = 90.0f;
 
 	// Strip of asphalt between the outer lane and the sidewalk (pixels)
 	[Export] public float ShoulderWidth { get; set; } = 12.0f;
@@ -31,8 +30,6 @@ public partial class Road : Node2D
 	public float DistanceDriven { get; private set; }
 
 	private const float EdgeLineWidth = 4.0f;
-	private const float CenterLineWidth = 4.0f;  // Width of each yellow line
-	private const float CenterLineGap = 4.0f;    // Gap between the two yellow lines
 	private const float LaneLineWidth = 4.0f;
 	private const float DashLength = 26.0f;      // Length of one dash of a lane divider
 	private const float DashGap = 22.0f;         // Empty space between two dashes
@@ -52,7 +49,6 @@ public partial class Road : Node2D
 	private static readonly Color AsphaltColor = new Color(0.24f, 0.24f, 0.27f);
 	private static readonly Color WearColor = new Color(0.0f, 0.0f, 0.0f, 0.08f);
 	private static readonly Color WhiteLineColor = new Color(0.93f, 0.93f, 0.93f);
-	private static readonly Color CenterLineColor = new Color(0.98f, 0.80f, 0.15f);
 
 	private static readonly Color[] LeafColors =
 	{
@@ -70,10 +66,7 @@ public partial class Road : Node2D
 	private float _grassOffset;
 	private float _seamOffset;
 
-	// Total number of lanes, both directions together
-	public int LaneCount => LanesPerDirection * 2;
-
-	// Total width of the asphalt, both directions and both shoulders together
+	// Total width of the asphalt, all lanes and both shoulders together
 	public float RoadWidth => LaneCount * LaneWidth + ShoulderWidth * 2.0f;
 
 	// X position of the left edge of the asphalt
@@ -82,17 +75,11 @@ public partial class Road : Node2D
 	// X position of the right edge of the asphalt
 	public float RightEdge => LeftEdge + RoadWidth;
 
-	// X position of the line between the two directions
-	public float CenterX => LeftEdge + RoadWidth / 2.0f;
-
 	// X position of the left side of a lane. Lanes are numbered from left to right, starting at 0.
 	public float LaneLeftX(int lane) => LeftEdge + ShoulderWidth + lane * LaneWidth;
 
 	// X position of the middle of a lane
 	public float LaneCenterX(int lane) => LaneLeftX(lane) + LaneWidth / 2.0f;
-
-	// True if cars in this lane drive toward the player (the lanes left of the yellow line)
-	public bool IsOncoming(int lane) => lane < LanesPerDirection;
 
 	public override void _Ready()
 	{
@@ -155,25 +142,15 @@ public partial class Road : Node2D
 		DrawRect(new Rect2(LaneLeftX(0) - EdgeLineWidth, 0, EdgeLineWidth, screen.Y), WhiteLineColor);
 		DrawRect(new Rect2(LaneLeftX(LaneCount), 0, EdgeLineWidth, screen.Y), WhiteLineColor);
 
-		// Dashed white lines between lanes that go in the same direction
+		// Dashed white lines between all the lanes
 		for (int lane = 1; lane < LaneCount; lane++)
 		{
-			// The boundary in the middle belongs to the yellow center line
-			if (lane == LanesPerDirection)
-			{
-				continue;
-			}
-
 			float x = LaneLeftX(lane) - LaneLineWidth / 2.0f;
 			for (float y = _dashOffset - DashPeriod; y < screen.Y; y += DashPeriod)
 			{
 				DrawRect(new Rect2(x, y, LaneLineWidth, DashLength), WhiteLineColor);
 			}
 		}
-
-		// Double yellow line in the middle: separates the two directions
-		DrawRect(new Rect2(CenterX - CenterLineGap / 2.0f - CenterLineWidth, 0, CenterLineWidth, screen.Y), CenterLineColor);
-		DrawRect(new Rect2(CenterX + CenterLineGap / 2.0f, 0, CenterLineWidth, screen.Y), CenterLineColor);
 	}
 
 	// Two darker bands per lane where the wheels of many cars have worn the asphalt down
