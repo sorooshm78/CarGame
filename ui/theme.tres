@@ -152,6 +152,9 @@ corner_radius_bottom_left = 12
 [resource]
 default_font = SubResource("font_regular")
 default_font_size = 17
+Pill/base_type = &"PanelContainer"
+SecondaryButton/base_type = &"Button"
+Title/base_type = &"Label"
 Button/colors/font_color = Color(1, 1, 1, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
